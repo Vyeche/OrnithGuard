@@ -125,10 +125,9 @@ model gets no skills, rules or memory from anyone's personal setup.
 | Dungeon crawler ² | server default | 1 of 1 passed ³ | 1 of 1 passed ³ |
 | Dungeon crawler, repeated ⁴ | server default | 0 of 1 passed: the game doesn't start | 1 of 1 passed |
 | Dungeon crawler ⁴ | recommended, plus a penalty ⁵ | 1 of 1 passed, often too dark to win | 1 of 1 passed |
-| Dungeon crawler ⁴ | recommended | @@V_ON@@ | @@V_OFF@@ |
 | Seating planner ² | server default | 1 of 1 passed, with visible flaws | 1 of 1 passed, with visible flaws |
 | Seating planner ⁴ | recommended, plus a penalty ⁵ | 1 of 1 passed in 14 minutes, one visible flaw | 1 of 1 passed, one visible flaw |
-| **Total so far** | | **@@T_ON@@** | **@@T_OFF@@** |
+| **Total so far** | | **8 of 11 passed** | **7 of 8 passed** |
 
 "Server default" means no settings were sent, so the server always picked the most likely word. "Recommended" means the
 settings from [Ornith's model card](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B): temperature 0.6, top_p 0.95,
@@ -150,7 +149,9 @@ What to keep in mind:
 - **"With the guard" is more than this proxy.** Those runs also had a test-harness rule that blocks further edits after
   too many without a check. The results can't say which part did what.
 - **Ornith varies a lot from run to run,** even with the same settings. One run per row is a hint, not proof.
-- Four more runs were thrown out, two on each side, because a security tool on the test PC hid the agent's tool output.
+- Five more runs were thrown out. In four, two on each side, a security tool on the test PC hid the agent's tool output.
+  In the fifth, with the guard, one of Ornith's own tests used up so much memory that we had to stop the run.
+- The recommended settings on their own, without the extra penalty, haven't been tested yet. That's next.
 - Most runs used the full 20 minutes. "Passed" means the app was good enough when time ran out, not that it was
   finished.
 
