@@ -1,5 +1,9 @@
 # OrnithGuard
 
+[![tests](https://github.com/Vyeche/OrnithGuard/actions/workflows/tests.yml/badge.svg)](https://github.com/Vyeche/OrnithGuard/actions/workflows/tests.yml)
+[![security scan](https://github.com/Vyeche/OrnithGuard/actions/workflows/security-scan.yml/badge.svg)](https://github.com/Vyeche/OrnithGuard/actions/workflows/security-scan.yml)
+[![release](https://img.shields.io/github/v/release/Vyeche/OrnithGuard)](https://github.com/Vyeche/OrnithGuard/releases)
+
 **Get more out of Ornith as a local coding agent.** OrnithGuard is a small proxy that sits between your coding agent
 and your model server. It watches for the ways Ornith gets stuck and nudges it back to work. It never gives it the
 answer.
@@ -12,6 +16,9 @@ far.
 > more tasks with it. See [Results](#results).
 
 ![OrnithGuard steps in after three refused edits](docs/ornithguard.png)
+
+**Watch it (36 seconds):** [Ornith gets stuck on a dungeon game, then finds another way](https://youtube.com/shorts/CytjEdFbH84)
+· **Read more:** [the announcement on vyechi.com](https://vyechi.com/2026/12/22/ornithguard/)
 
 ## Is this for you?
 
