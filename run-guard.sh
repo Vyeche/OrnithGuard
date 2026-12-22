@@ -1,5 +1,5 @@
 #!/bin/bash
-# Start strata-guard in the background for one A/B arm, then stop it.
+# Start OrnithGuard in the background for one run, then stop it.
 #   run-guard.sh start MODE LABEL [THINK_CAP]   MODE: off | guard | life; the log goes to logs/guard-LABEL.jsonl
 #   run-guard.sh stop
 #   run-guard.sh status                         the proxy's own view: requests, life, interventions, holds
@@ -35,7 +35,7 @@ stop_pid() {                       # stop one guard process and wait until it ha
   local pid=$1
   case "$(ps -o args= -p "$pid" 2>/dev/null)" in
     *strata_guard.py*) ;;
-    *) echo "pid $pid is not strata-guard: not stopping it"; return 0 ;;
+    *) echo "pid $pid is not OrnithGuard: not stopping it"; return 0 ;;
   esac
   kill "$pid" 2>/dev/null || return 0
   for _ in $(seq 1 20); do kill -0 "$pid" 2>/dev/null || return 0; sleep 0.25; done
@@ -54,14 +54,14 @@ case "${1:-}" in
       ${GUARD_NO_TIGHTEN:+--no-tighten} ${GUARD_SAMPLING:+--sampling "$GUARD_SAMPLING"} ${GUARD_SAMPLING_OVERRIDE:+--sampling-override} --capture-dir "${GUARD_CAPTURE_DIR:-$(dirname "$LOG")/capture/$3}" > "$OUT" 2>&1
     for _ in $(seq 1 40); do
       pid=$(pgrep -f "[s]trata_guard.py --mode $2 --run $3 " | head -1)
-      if [ -n "$pid" ] && grep -q "strata-guard $2 on http://127.0.0.1:$PORT" "$OUT" 2>/dev/null \
+      if [ -n "$pid" ] && grep -q "OrnithGuard $2 on http://127.0.0.1:$PORT" "$OUT" 2>/dev/null \
          && ss -ltnpH "sport = :$PORT" | grep -q "pid=$pid,"; then
-        echo "$pid" > "$PIDF"; echo "strata-guard $2 ($3) on :$PORT, pid $pid, log $LOG"; exit 0
+        echo "$pid" > "$PIDF"; echo "OrnithGuard $2 ($3) on :$PORT, pid $pid, log $LOG"; exit 0
       fi
       sleep 0.25
     done
     [ -n "$pid" ] && stop_pid "$pid"
-    echo "strata-guard did not come up; see $OUT"; exit 1 ;;
+    echo "OrnithGuard did not come up; see $OUT"; exit 1 ;;
   stop)
     if [ -f "$PIDF" ]; then stop_pid "$(cat "$PIDF")"; rm -f "$PIDF"; echo "stopped"; else echo "not running"; fi ;;
   status)

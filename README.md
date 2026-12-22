@@ -60,6 +60,10 @@ On every chat request it:
 - **Stops cleanly:** on a real loop, on life reaching zero, or on too many edits with no check. Once ended, a run
   stays ended.
 
+**Thinking limits need a server that supports them.** They use a request field called `reasoning_budget_tokens`, which
+Strata reads. Other servers haven't been tested: one that doesn't know the field may ignore it, or refuse the request.
+The notes about loops, checks and lookups don't depend on it.
+
 Ground rules: notes never contain the answer, and nothing in a note names a task, engine or tool.
 
 ## Quick start
@@ -83,8 +87,8 @@ lists all options. The [wiki](https://github.com/Vyeche/OrnithGuard/wiki) has a 
 OrnithGuard is one part of it. These also matter:
 
 - **Set the sampling.** The [model card](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B) recommends
-  `temperature=0.6` and `top_p=0.95` for general use. Some servers use other defaults when the agent sends none.
-  OrnithGuard can fill them in: `--sampling '{"temperature":0.6,"top_p":0.95}'`.
+  `temperature=0.6`, `top_p=0.95` and `top_k=20` for general use. Some servers use other defaults when the agent sends none.
+  OrnithGuard can fill them in: `--sampling '{"temperature":0.6,"top_p":0.95,"top_k":20}'`.
 - **Match the context size.** Ornith handles up to 262,144 tokens. If your server runs with less, tell the guard with
   `--ctx`.
 - **Explain your agent's edit format.** Much of the wasted time we saw was Ornith getting edit commands slightly wrong,
