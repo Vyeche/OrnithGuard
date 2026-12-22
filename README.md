@@ -76,7 +76,7 @@ python3 strata_guard.py --mode life --upstream http://127.0.0.1:8160 --port 8161
 ```
 
 Modes: `off` (pass-through, logging only), `guard`, `life` (the full rule set). `python3 strata_guard.py --help`
-lists all options.
+lists all options. The [wiki](https://github.com/Vyeche/OrnithGuard/wiki) has a step-by-step guide and every rule.
 
 ## Getting the most out of Ornith
 
@@ -144,6 +144,27 @@ More runs are planned.
 - [Koda #1520](https://github.com/lijunzh/koda/pull/1520): a reply-repetition check in the client.
 - [OptiLLM](https://github.com/algorithmicsuperintelligence/optillm): inference-time thinking budgets.
 - LoopGuard (arXiv 2604.10044) and "When Agents Do Not Stop" (arXiv 2607.01641).
+
+## Contributors
+
+Thanks to everyone who has helped make OrnithGuard, with code, ideas, docs, test runs or bug reports. Want to help? See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/Vyeche"><img src="https://avatars.githubusercontent.com/u/972377?v=4&s=64" width="64px;" alt="Vye"/><br /><sub><b>Vye</b></sub></a><br /><a href="#ideas-Vyeche" title="Ideas, Planning, & Feedback">🤔</a> <a href="#maintenance-Vyeche" title="Maintenance">🚧</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+
+<!-- ALL-CONTRIBUTORS-LIST:END -->
 
 ## License
 

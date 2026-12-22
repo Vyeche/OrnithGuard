@@ -1,0 +1,23 @@
+{
+  "projectName": "OrnithGuard",
+  "projectOwner": "Vyeche",
+  "repoType": "github",
+  "files": [
+    "README.md"
+  ],
+  "imageSize": 64,
+  "commit": false,
+  "contributorsPerLine": 7,
+  "contributors": [
+    {
+      "login": "Vyeche",
+      "name": "Vye",
+      "avatar_url": "https://avatars.githubusercontent.com/u/972377?v=4",
+      "profile": "https://github.com/Vyeche",
+      "contributions": [
+        "ideas",
+        "maintenance"
+      ]
+    }
+  ]
+}
