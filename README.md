@@ -13,6 +13,9 @@ far.
 
 ![OrnithGuard steps in after three refused edits](docs/ornithguard.png)
 
+**Watch it (36 seconds):** [Ornith gets stuck on a dungeon game, then finds another way](https://youtube.com/shorts/CytjEdFbH84)
+· **Read more:** [the announcement on vyechi.com](https://vyechi.com/2026/12/22/ornithguard/)
+
 ## Is this for you?
 
 Yes, if you run Ornith on your own PC as a coding agent and have seen it do any of these:
