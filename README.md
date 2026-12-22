@@ -88,7 +88,8 @@ OrnithGuard is one part of it. These also matter:
 
 - **Set the sampling.** The [model card](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B) recommends
   `temperature=0.6`, `top_p=0.95` and `top_k=20` for general use. Some servers use other defaults when the agent sends none.
-  OrnithGuard can fill them in: `--sampling '{"temperature":0.6,"top_p":0.95,"top_k":20}'`.
+  OrnithGuard can fill them in: `--sampling '{"temperature":0.6,"top_p":0.95,"top_k":20,"presence_penalty":0}'`. The last value matters on
+  Strata, which otherwise adds a repetition penalty meant for a different model.
 - **Match the context size.** Ornith handles up to 262,144 tokens. If your server runs with less, tell the guard with
   `--ctx`.
 - **Explain your agent's edit format.** Much of the wasted time we saw was Ornith getting edit commands slightly wrong,
