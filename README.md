@@ -92,8 +92,8 @@ OrnithGuard is one part of it. These also matter:
   Strata, which otherwise adds a repetition penalty meant for a different model.
 - **Match the context size.** Ornith handles up to 262,144 tokens. If your server runs with less, tell the guard with
   `--ctx`.
-- **Explain your agent's edit format.** Much of the wasted time we saw was Ornith getting edit commands slightly wrong,
-  not writing bad code. A few lines in your agent's rules file, with one correct example of each edit command, are
+- **Explain your agent's edit format.** In our runs with the omp agent, 133 of Ornith's 321 edits (41%) were refused, mostly
+  because the edit command was written slightly wrong, not because the code was bad. A few lines in your agent's rules file, with one correct example of each edit command, are
   worth adding.
 - **Ask for a test.** Say in your prompt how the result should be checked. The guard can only point Ornith at a failed
   check if there is one.
