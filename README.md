@@ -118,6 +118,7 @@ hand.
 
 What to keep in mind:
 
+- **These verdicts are provisional**, except for the dungeon crawler. The others still need a final check by a person.
 - **"With the guard" is more than this proxy.** Those runs also had a test-harness rule that blocks further edits after
   too many without a check. The results can't say which part did what.
 - Four more runs were thrown out, two on each side, because a security tool on the test PC hid the agent's tool output.
