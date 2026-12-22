@@ -107,11 +107,14 @@ default (always the most likely word) was used, not the model card's.
 | Falling-sand game ¹ | 2 of 2 passed | 0 of 1 passed |
 | Kanban board ¹ | 1 of 2 passed | 1 of 1 passed |
 | Dungeon crawler ² ³ | 1 of 1 passed | 1 of 1 passed |
-| Seating planner ² | 1 of 1 passed, with visible flaws | still running |
+| Seating planner ² ⁴ | 1 of 1 passed, with visible flaws | 1 of 1 passed, with visible flaws |
+| **Total** | **6 of 8 passed** | **4 of 5 passed** |
 
 ¹ Guard version `352c37676bbd`. ² Guard version `473af7360464`, on tasks the guard was not tuned on.
 ³ Both games first failed one check: the player can stand on the locked door. The prompt allowed that reading, so both
 were changed to a pass after the results were seen.
+⁴ The run without the guard first missed one check because of a mistake in the checker. The feature works when tried by
+hand.
 
 What to keep in mind:
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/Vyeche/OrnithGuard/discussions
+    about: Ask how something works, or share how your model gets stuck.
+  - name: A security problem
+    url: https://github.com/Vyeche/OrnithGuard/security/advisories/new
+    about: Report it privately, not as an issue.
