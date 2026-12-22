@@ -1,8 +1,13 @@
 # OrnithGuard
 
-[![tests](https://github.com/Vyeche/OrnithGuard/actions/workflows/tests.yml/badge.svg)](https://github.com/Vyeche/OrnithGuard/actions/workflows/tests.yml)
-[![security scan](https://github.com/Vyeche/OrnithGuard/actions/workflows/security-scan.yml/badge.svg)](https://github.com/Vyeche/OrnithGuard/actions/workflows/security-scan.yml)
+[![License](https://img.shields.io/github/license/Vyeche/OrnithGuard)](LICENSE)
+[![tests](https://github.com/Vyeche/OrnithGuard/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Vyeche/OrnithGuard/actions/workflows/tests.yml)
+[![security scan](https://github.com/Vyeche/OrnithGuard/actions/workflows/security-scan.yml/badge.svg?branch=main)](https://github.com/Vyeche/OrnithGuard/actions/workflows/security-scan.yml)
+[![CodeQL](https://github.com/Vyeche/OrnithGuard/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Vyeche/OrnithGuard/actions/workflows/github-code-scanning/codeql)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Vyeche/OrnithGuard/badge)](https://scorecard.dev/viewer/?uri=github.com/Vyeche/OrnithGuard)
+[![dependencies: Dependabot](https://img.shields.io/badge/dependencies-Dependabot-1f6feb)](.github/dependabot.yml)
 [![release](https://img.shields.io/github/v/release/Vyeche/OrnithGuard)](https://github.com/Vyeche/OrnithGuard/releases)
+[![Sponsor](https://img.shields.io/github/sponsors/Vyeche?label=Sponsor&logo=GitHub)](https://github.com/sponsors/Vyeche)
 
 **Get more out of Ornith as a local coding agent.** OrnithGuard is a small proxy that sits between your coding agent
 and your model server. It watches for the ways Ornith gets stuck and nudges it back to work. It never gives it the
