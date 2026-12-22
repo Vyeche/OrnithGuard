@@ -1,0 +1,134 @@
+# OrnithGuard
+
+**Get more out of Ornith as a local coding agent.** OrnithGuard is a small proxy that sits between your coding agent
+and your model server. It watches for the ways Ornith gets stuck and nudges it back to work. It never gives it the
+answer.
+
+It's one Python file with nothing to install. It was built for [Ornith 1.5 35B-A3B](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B)
+and should work with any model behind an OpenAI-style server, but only Ornith with the omp agent has been tested so
+far.
+
+> Status: early (v0.x). It does catch the problems below, but there aren't enough runs yet to say that Ornith finishes
+> more tasks with it. See [Results](#results).
+
+![OrnithGuard steps in after three refused edits](docs/ornithguard.png)
+
+## Is this for you?
+
+Yes, if you run Ornith on your own PC as a coding agent and have seen it do any of these:
+
+| What Ornith does | What OrnithGuard does |
+|---|---|
+| Sends the same broken edit again and again | Tells it to stop, reread the error and try another way |
+| Writes for a long time without testing | Reminds it to run a check |
+| Ignores a failed test, or plans everything again | Quotes its own test's error lines and says to fix only those |
+| Guesses names that don't exist in a library | Tells it to look them up |
+| Fills a reply with the same lines, over and over | Cuts the reply and asks for a short redo |
+| Thinks for minutes before every small step | Limits thinking: long for the plan, short while building, longer after a failure |
+| Goes in circles until you stop it | Ends the run cleanly |
+
+## How it works
+
+```
+agent (omp, opencode, …)  ──►  OrnithGuard :8161  ──►  model server :8160
+```
+
+On every chat request it:
+
+- **Tracks progress:** edits, checks (smoke / look / behave), failures, lookups and repeats, as a "life" score.
+- **Shapes thinking by phase:** a long think for the first plan (8192 tokens), short ones while building, longer
+  ones right after a failed check.
+- **Adds a note when it helps:**
+  - it quotes the failing check's own error lines;
+  - it asks for a lookup when names don't exist;
+  - it asks to apply what was found;
+  - it asks for a real use test once the program loads.
+- **Cuts runaway output:** a reply that has become pure repetition is cut within seconds, and the model is told to
+  redo the step briefly.
+- **Stops cleanly:** on a real loop, on life reaching zero, or on too many edits with no check. Once ended, a run
+  stays ended.
+
+Ground rules: notes never contain the answer, and nothing in a note names a task, engine or tool.
+
+## Quick start
+
+```bash
+# guard in front of a server on :8160, agent points at :8161
+python3 strata_guard.py --mode life --upstream http://127.0.0.1:8160 --port 8161 --log logs/guard-myrun.jsonl
+
+# or the helper, which also gives live controls
+./run-guard.sh start life myrun          # logs go to ./logs (GUARD_LOGDIR to change)
+./run-guard.sh note "TEXT"               # add a note to the model's next step
+./run-guard.sh end "REASON"              # end the run at its next step
+./run-guard.sh hold | resume | status | stop
+```
+
+Modes: `off` (pass-through, logging only), `guard`, `life` (the full rule set). `python3 strata_guard.py --help`
+lists all options.
+
+## Getting the most out of Ornith
+
+OrnithGuard is one part of it. These also matter:
+
+- **Set the sampling.** The [model card](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B) recommends
+  `temperature=0.6` and `top_p=0.95` for general use. Some servers use other defaults when the agent sends none.
+  OrnithGuard can fill them in: `--sampling '{"temperature":0.6,"top_p":0.95}'`.
+- **Match the context size.** Ornith handles up to 262,144 tokens. If your server runs with less, tell the guard with
+  `--ctx`.
+- **Explain your agent's edit format.** Much of the wasted time we saw was Ornith getting edit commands slightly wrong,
+  not writing bad code. A few lines in your agent's rules file, with one correct example of each edit command, are
+  worth adding.
+- **Ask for a test.** Say in your prompt how the result should be checked. The guard can only point Ornith at a failed
+  check if there is one.
+- **Look at the result yourself.** Ornith's own tests can pass while something on screen is still wrong.
+
+## Tests
+
+```bash
+python3 -m unittest test_strata_guard      # 244 tests
+python3 replay_omp.py SESSION.jsonl        # replay a recorded agent session through the rules
+```
+
+Three live-control tests have failed now and then on a busy machine. The cause isn't known yet.
+
+## Results
+
+**Early results. They do not show yet that the guard makes Ornith pass more often.** There are few runs per task, and
+the two sides don't have the same number of runs.
+
+Each run builds one small app or game from a written prompt, with a 20-minute limit. Both sides use the same model
+(Ornith 1.5 35B-A3B, Q5_K_M), the same agent (omp) and the same short tip sheet on the agent's own edit commands. The
+model gets no skills, rules or memory from anyone's personal setup. No sampling settings were sent, so the server's
+default (always the most likely word) was used, not the model card's.
+
+| Task | With the guard | Without the guard |
+|---|---|---|
+| 3D scene (Three.js) ¹ | 1 of 2 passed | 1 of 1 passed |
+| Falling-sand game ¹ | 2 of 2 passed | 0 of 1 passed |
+| Kanban board ¹ | 1 of 2 passed | 1 of 1 passed |
+| Dungeon crawler ² ³ | 1 of 1 passed | 1 of 1 passed |
+| Seating planner ² | 1 of 1 passed, with visible flaws | still running |
+
+¹ Guard version `352c37676bbd`. ² Guard version `473af7360464`, on tasks the guard was not tuned on.
+³ Both games first failed one check: the player can stand on the locked door. The prompt allowed that reading, so both
+were changed to a pass after the results were seen.
+
+What to keep in mind:
+
+- **"With the guard" is more than this proxy.** Those runs also had a test-harness rule that blocks further edits after
+  too many without a check. The results can't say which part did what.
+- Four more runs were thrown out, two on each side, because a security tool on the test PC hid the agent's tool output.
+- Most runs used the full 20 minutes. "Passed" means the app was good enough when time ran out, not that it was
+  finished.
+
+More runs are planned.
+
+## Related work
+
+- [Koda #1520](https://github.com/lijunzh/koda/pull/1520): a reply-repetition check in the client.
+- [OptiLLM](https://github.com/algorithmicsuperintelligence/optillm): inference-time thinking budgets.
+- LoopGuard (arXiv 2604.10044) and "When Agents Do Not Stop" (arXiv 2607.01641).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
