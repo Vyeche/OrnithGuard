@@ -1,5 +1,9 @@
 # OrnithGuard
 
+[![tests](https://github.com/Vyeche/OrnithGuard/actions/workflows/tests.yml/badge.svg)](https://github.com/Vyeche/OrnithGuard/actions/workflows/tests.yml)
+[![security scan](https://github.com/Vyeche/OrnithGuard/actions/workflows/security-scan.yml/badge.svg)](https://github.com/Vyeche/OrnithGuard/actions/workflows/security-scan.yml)
+[![release](https://img.shields.io/github/v/release/Vyeche/OrnithGuard)](https://github.com/Vyeche/OrnithGuard/releases)
+
 **Get more out of Ornith as a local coding agent.** OrnithGuard is a small proxy that sits between your coding agent
 and your model server. It watches for the ways Ornith gets stuck and nudges it back to work. It never gives it the
 answer.
