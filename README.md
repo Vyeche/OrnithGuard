@@ -60,6 +60,10 @@ On every chat request it:
 - **Stops cleanly:** on a real loop, on life reaching zero, or on too many edits with no check. Once ended, a run
   stays ended.
 
+**Thinking limits need a server that supports them.** They use a request field called `reasoning_budget_tokens`, which
+Strata reads. Other servers haven't been tested: one that doesn't know the field may ignore it, or refuse the request.
+The notes about loops, checks and lookups don't depend on it.
+
 Ground rules: notes never contain the answer, and nothing in a note names a task, engine or tool.
 
 ## Quick start
@@ -83,12 +87,13 @@ lists all options. The [wiki](https://github.com/Vyeche/OrnithGuard/wiki) has a 
 OrnithGuard is one part of it. These also matter:
 
 - **Set the sampling.** The [model card](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B) recommends
-  `temperature=0.6` and `top_p=0.95` for general use. Some servers use other defaults when the agent sends none.
-  OrnithGuard can fill them in: `--sampling '{"temperature":0.6,"top_p":0.95}'`.
+  `temperature=0.6`, `top_p=0.95` and `top_k=20` for general use. Some servers use other defaults when the agent sends none.
+  OrnithGuard can fill them in: `--sampling '{"temperature":0.6,"top_p":0.95,"top_k":20,"presence_penalty":0}'`. The last value matters on
+  Strata, which otherwise adds a repetition penalty meant for a different model.
 - **Match the context size.** Ornith handles up to 262,144 tokens. If your server runs with less, tell the guard with
   `--ctx`.
-- **Explain your agent's edit format.** Much of the wasted time we saw was Ornith getting edit commands slightly wrong,
-  not writing bad code. A few lines in your agent's rules file, with one correct example of each edit command, are
+- **Explain your agent's edit format.** In our runs with the omp agent, 133 of Ornith's 321 edits (41%) were refused, mostly
+  because the edit command was written slightly wrong, not because the code was bad. A few lines in your agent's rules file, with one correct example of each edit command, are
   worth adding.
 - **Ask for a test.** Say in your prompt how the result should be checked. The guard can only point Ornith at a failed
   check if there is one.
@@ -105,39 +110,53 @@ Three live-control tests have failed now and then on a busy machine. The cause i
 
 ## Results
 
-**Early results. They do not show yet that the guard makes Ornith pass more often.** There are few runs per task, and
-the two sides don't have the same number of runs.
+**These runs don't show that the guard makes Ornith pass more often.** There are few runs per task, and the two sides
+don't have the same number.
 
 Each run builds one small app or game from a written prompt, with a 20-minute limit. Both sides use the same model
 (Ornith 1.5 35B-A3B, Q5_K_M), the same agent (omp) and the same short tip sheet on the agent's own edit commands. The
-model gets no skills, rules or memory from anyone's personal setup. No sampling settings were sent, so the server's
-default (always the most likely word) was used, not the model card's.
+model gets no skills, rules or memory from anyone's personal setup.
 
-| Task | With the guard | Without the guard |
-|---|---|---|
-| 3D scene (Three.js) ¹ | 1 of 2 passed | 1 of 1 passed |
-| Falling-sand game ¹ | 2 of 2 passed | 0 of 1 passed |
-| Kanban board ¹ | 1 of 2 passed | 1 of 1 passed |
-| Dungeon crawler ² ³ | 1 of 1 passed | 1 of 1 passed |
-| Seating planner ² ⁴ | 1 of 1 passed, with visible flaws | 1 of 1 passed, with visible flaws |
-| **Total** | **6 of 8 passed** | **4 of 5 passed** |
+| Task | Sampling | With the guard | Without the guard |
+|---|---|---|---|
+| 3D scene (Three.js) ¹ | server default | 1 of 2 passed | 1 of 1 passed |
+| Falling-sand game ¹ | server default | 2 of 2 passed | 0 of 1 passed |
+| Kanban board ¹ | server default | 1 of 2 passed | 1 of 1 passed |
+| Dungeon crawler ² | server default | 1 of 1 passed ³ | 1 of 1 passed ³ |
+| Dungeon crawler, repeated ⁴ | server default | 0 of 1 passed: the game doesn't start | 1 of 1 passed |
+| Dungeon crawler ⁴ | recommended, plus a penalty ⁵ | 1 of 1 passed, often too dark to win | 1 of 1 passed |
+| Seating planner ² | server default | 1 of 1 passed, with visible flaws | 1 of 1 passed, with visible flaws |
+| Seating planner ⁴ | recommended, plus a penalty ⁵ | 1 of 1 passed in 14 minutes, one visible flaw | 1 of 1 passed, one visible flaw |
+| **Total so far** | | **8 of 11 passed** | **7 of 8 passed** |
 
-¹ Guard version `352c37676bbd`. ² Guard version `473af7360464`, on tasks the guard was not tuned on.
+"Server default" means no settings were sent, so the server always picked the most likely word. "Recommended" means the
+settings from [Ornith's model card](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B): temperature 0.6, top_p 0.95,
+top_k 20.
+
+¹ Guard version `352c37676bbd`. All other rows: `473af7360464`, on tasks the guard was not tuned on.
+² Morning runs.
 ³ Both games first failed one check: the player can stand on the locked door. The prompt allowed that reading, so both
 were changed to a pass after the results were seen.
-⁴ The run without the guard first missed one check because of a mistake in the checker. The feature works when tried by
-hand.
+⁴ Later the same day, after the prompt's locked-door rule was made clearer and some mistakes in the test harness were
+fixed. Don't compare these rows directly with the morning ones.
+⁵ The server, Strata, added a repetition penalty (`presence_penalty` 1.5) meant for a different model. We only noticed
+afterwards.
 
 What to keep in mind:
 
-- **These verdicts are provisional**, except for the dungeon crawler. The others still need a final check by a person.
+- **Most of these verdicts are provisional.** Only the morning's two dungeon games and the later guarded one with the
+  penalty have had a final check by a person.
 - **"With the guard" is more than this proxy.** Those runs also had a test-harness rule that blocks further edits after
   too many without a check. The results can't say which part did what.
-- Four more runs were thrown out, two on each side, because a security tool on the test PC hid the agent's tool output.
+- **Ornith varies a lot from run to run,** even with the same settings. One run per row is a hint, not proof.
+- Five more runs were thrown out. In four, two on each side, a security tool on the test PC hid the agent's tool output.
+  In the fifth, with the guard, one of Ornith's own tests used up so much memory that we had to stop the run.
+- The recommended settings on their own, without the extra penalty, haven't been tested yet. That's next.
 - Most runs used the full 20 minutes. "Passed" means the app was good enough when time ran out, not that it was
   finished.
 
-More runs are planned.
+The wiki shows [what the guard did in real runs](https://github.com/Vyeche/OrnithGuard/wiki/A-run-step-by-step),
+including one that failed. More runs are planned.
 
 ## Related work
 

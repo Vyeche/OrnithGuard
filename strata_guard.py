@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""strata-guard: a small proxy between a coding agent (omp, opencode) and Strata.
+"""OrnithGuard: a small proxy between a coding agent (omp, opencode) and a local model server.
 
 Rules and evidence: see README.md and the wiki. Made 2026-12-20.
-The agent talks to :8161, and the proxy passes everything on to Strata on :8160. On /v1/chat/completions it:
-  1. caps thinking for each request (reasoning_budget_tokens, which Strata reads per request);
+The agent talks to :8161, and the proxy passes everything on to the model server on :8160. On /v1/chat/completions it:
+  1. caps thinking for each request (reasoning_budget_tokens, for servers that read it, such as Strata);
   2. cuts long tool results to their head and tail, and caps the total tool text;
   3. counts identical tool calls and identical errors: a note on the 3rd, the turn ends on the 4th;
   4. stage gates: READ, MODIFY, VERIFY. Asks for a check after 3 edits without one, and asks not to report done
@@ -1129,7 +1129,7 @@ def guard_request(body: dict, mode: str, ctx_tokens: int) -> Decision:
             log["last_infra_error"] = st.last_infra_error
         if st.infra_streak >= 5:                  # a dead test tool ends every arm alike (an invalid run, not a guard act)
             log["action"] = "stop_infra"
-            return Decision(body, f"strata-guard: one of the test tools keeps failing ({st.last_infra_error[:200]}). "
+            return Decision(body, f"OrnithGuard: one of the test tools keeps failing ({st.last_infra_error[:200]}). "
                                   "This run is stopped: it is a tool problem, not the model's.", log)
         return Decision(body, None, log)
     body = json.loads(json.dumps(body))          # our own copy
@@ -1193,7 +1193,7 @@ def guard_request(body: dict, mode: str, ctx_tokens: int) -> Decision:
     if tier is None:
         log["action"] = "stop_life"
         files = ", ".join(st.files[-8:]) or "none"
-        return Decision(body, f"strata-guard: out of life (life {st.life}/100). This run is stopped so a person or a stronger "
+        return Decision(body, f"OrnithGuard: out of life (life {st.life}/100). This run is stopped so a person or a stronger "
                               f"model can take over.\nFiles changed: {files}\nLast error: {st.last_error or 'none'}", log)
     _, tier_name, think_cap, strike_limit, hard = tier
     # A repeat costs life, and that cost alone must not lower the limit under a streak already running: the warning comes first
@@ -1211,11 +1211,11 @@ def guard_request(body: dict, mode: str, ctx_tokens: int) -> Decision:
     # 3. loops (a tool of ours that keeps dying counts too, for runs without the tool pause)
     if st.infra_streak >= 5:
         log["action"] = "stop_infra"
-        return Decision(body, f"strata-guard: one of the test tools keeps failing ({st.last_infra_error[:200]}). "
+        return Decision(body, f"OrnithGuard: one of the test tools keeps failing ({st.last_infra_error[:200]}). "
                               "This run is stopped: it is a tool problem, not the model's.", log)
     if st.strike > strike_limit:
         log["action"] = "stop_loop"
-        return Decision(body, f"strata-guard: loop detected ({st.last_sig} or the same error {st.strike} times in a row). "
+        return Decision(body, f"OrnithGuard: loop detected ({st.last_sig} or the same error {st.strike} times in a row). "
                               f"This run is stopped.\nFiles changed: {', '.join(st.files[-8:]) or 'none'}\n"
                               f"Last error: {st.last_error or 'none'}", log)
     log.update({"guess_errors": len(st.guess_names), "guess_names": st.guess_names[-12:], "guess_open": st.guess_open,
@@ -1241,14 +1241,14 @@ def guard_request(body: dict, mode: str, ctx_tokens: int) -> Decision:
     if DROUGHT_STOP_ON and drought_armed and st.turns_since_check >= DROUGHT_STOP and st.edits_since_check < UNVERIFIED_STOP:
         log["action"] = "stop_no_checks"
         log["stop_trigger"] = f"{st.turns_since_check} turns with no check of any kind (limit {DROUGHT_STOP}), {st.passes} passes so far"
-        return Decision(body, f"strata-guard: this run is not converging ({log['stop_trigger']}). It is stopped.\n"
+        return Decision(body, f"OrnithGuard: this run is not converging ({log['stop_trigger']}). It is stopped.\n"
                               f"Files changed: {', '.join(st.files[-8:]) or 'none'}\nLast error: {st.last_error or 'none'}", log)
     if st.edits_since_check >= UNVERIFIED_STOP or (STALL_STOP_ON and stall_armed and st.turns_since_pass >= STALL_STOP):
         unverified = st.edits_since_check >= UNVERIFIED_STOP
         log["action"] = "stop_unverified" if unverified else "stop_stalled"
         log["stop_trigger"] = (f"{st.edits_since_check} edits with no check (limit {UNVERIFIED_STOP})" if unverified else
                                f"{st.turns_since_pass} turns with no passing check (limit {STALL_STOP}), {st.passes} passes so far")
-        return Decision(body, f"strata-guard: this run is not converging ({log['stop_trigger']}). It is stopped.\n"
+        return Decision(body, f"OrnithGuard: this run is not converging ({log['stop_trigger']}). It is stopped.\n"
                               f"Files changed: {', '.join(st.files[-8:]) or 'none'}\nLast error: {st.last_error or 'none'}", log)
     notes = []
     global _req_n
@@ -1703,7 +1703,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return True
 
     def _upstream_patient(self, body: bytes, rec: dict):
-        """POST upstream; if Strata is unreachable (stopped by the VRAM guard, restarting), wait and resend, so the
+        """POST upstream; if the model server is unreachable (stopped or restarting), wait and resend, so the
         build is not lost. Only before any byte was sent to the client, and only for connection failures or 502/503."""
         waited, tries, dropped, t = 0.0, 0, 0, time.time()
         while True:
@@ -1781,7 +1781,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
         else:
-            data = json.dumps({"error": {"message": f"strata-guard: upstream unreachable: {e}"}}).encode()
+            data = json.dumps({"error": {"message": f"OrnithGuard: upstream unreachable: {e}"}}).encode()
             self.send_response(502)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
@@ -1912,7 +1912,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     _paused_ids.update(fresh)             # pause once per broken result, not again on a resend
                     outcome = self._tool_pause(rec, dec.log.get("last_infra_error", ""))
                     if outcome == "expired":
-                        dec = Decision(dec.body, "strata-guard: a test tool broke and nobody resumed the run in time. "
+                        dec = Decision(dec.body, "OrnithGuard: a test tool broke and nobody resumed the run in time. "
                                                  f"This run is ended as a tool problem, not the model's ({dec.log.get('last_infra_error', '')[:160]}).",
                                        dict(dec.log, action="stop_infra"))
                         rec["action"] = "stop_infra"
@@ -1936,7 +1936,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if take_note:
                     append_note(dec.body, note["text"])
                 if take_end:
-                    dec = Decision(dec.body, f"strata-guard: run ended by the operator ({end.get('reason') or 'no reason given'}).",
+                    dec = Decision(dec.body, f"OrnithGuard: run ended by the operator ({end.get('reason') or 'no reason given'}).",
                                    dict(dec.log, action="stop_operator"))
                     rec["action"] = "stop_operator"
                 b = dec.body
@@ -1998,7 +1998,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         _runaway_row[0] += 1
                         rec["runaway_in_a_row"] = _runaway_row[0]
                         if _runaway_row[0] >= RUNAWAY_STOP and not _ended:   # it cannot get out of it: end the run (sticky)
-                            _ended.update(text=f"strata-guard: the last {_runaway_row[0]} answers in a row turned into "
+                            _ended.update(text=f"OrnithGuard: the last {_runaway_row[0]} answers in a row turned into "
                                                "repetition and were cut. This run is stopped so a person or a stronger model can take over.",
                                           action="stop_runaway", since=round(time.time(), 3), count=0)
                             rec["action"] = "stop_runaway"
@@ -2155,7 +2155,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="strata-guard: guard proxy in front of Strata (see the module docstring)")
+    ap = argparse.ArgumentParser(description="OrnithGuard: a guard proxy in front of a local model server (see the README)")
     ap.add_argument("--mode", choices=["off", "guard", "life"], default=os.environ.get("STRATA_GUARD_MODE", "life"))
     ap.add_argument("--port", type=int, default=8161)
     ap.add_argument("--host", default="127.0.0.1")
@@ -2171,11 +2171,11 @@ def main(argv=None):
     ap.add_argument("--withhold-edits", action="store_true",
                     help=f"after {WITHHOLD_AFTER} ignored firm verify notes, send one request without the editing tools")
     ap.add_argument("--sampling", default="", help='JSON sampling for requests that name none, e.g. '
-                    '\'{"temperature":0.6,"top_p":0.95,"top_k":20}\' (Ornith model card); default: leave to Strata')
+                    '\'{"temperature":0.6,"top_p":0.95,"top_k":20}\' (Ornith model card); default: leave it to the server')
     ap.add_argument("--sampling-override", action="store_true",
                     help="--sampling replaces the client's own sampling keys instead of filling only when none are sent")
     ap.add_argument("--timeout", type=float, default=900,
-                    help="seconds to wait on a silent Strata before a clean 502 (longest real r1 request: 201 s)")
+                    help="seconds to wait on a silent model server before a clean 502 (longest real r1 request: 201 s)")
     ap.add_argument("--control", default="",
                     help="live control file (hold, note, end, mode); run-guard.sh passes its own; none by default")
     ap.add_argument("--pause-on-tool-error", action="store_true",
@@ -2184,7 +2184,7 @@ def main(argv=None):
                     help="seconds a tool pause waits for the operator before ending the arm as a tool problem (default 300)")
     ap.add_argument("--hold-file", default="", help="a file that exists while the build is held (stops the cap clock)")
     ap.add_argument("--retry-max", type=float, default=1800,
-                    help="seconds to keep resending while Strata is unreachable, and the longest operator hold")
+                    help="seconds to keep resending while the model server is unreachable, and the longest operator hold")
     ap.add_argument("--max-tokens", type=int, default=MAX_TOKENS_DEFAULT,
                     help="output ceiling: added when the client sends none, and a higher client value is lowered to it (0: leave the request as it is)")
     ap.add_argument("--no-runaway-cut", action="store_true", help="do not cut an answer that has become pure repetition")
@@ -2201,12 +2201,12 @@ def main(argv=None):
     PHASE_CAPS_ON, WITHHOLD_ON = not cfg.no_phase_caps, cfg.withhold_edits
     cfg.sampling = json.loads(cfg.sampling) if cfg.sampling else {}
     if not isinstance(cfg.sampling, dict) or any(k not in SAMPLING_KEYS for k in cfg.sampling):
-        sys.exit(f"strata-guard: --sampling must be a JSON object using only {', '.join(SAMPLING_KEYS)}")
+        sys.exit(f"OrnithGuard: --sampling must be a JSON object using only {', '.join(SAMPLING_KEYS)}")
     global _capture
     _capture = BodyCapture(cfg.capture_dir) if cfg.capture_dir else None
     Handler.cfg = cfg
     srv = Server((cfg.host, cfg.port), Handler)
-    print(f"strata-guard {cfg.mode} on http://{cfg.host}:{cfg.port} -> {cfg.upstream} (log: {cfg.log or 'none'}, "
+    print(f"OrnithGuard {cfg.mode} on http://{cfg.host}:{cfg.port} -> {cfg.upstream} (log: {cfg.log or 'none'}, "
           f"guard {GUARD_SHA})", flush=True)
     try:
         srv.serve_forever()
