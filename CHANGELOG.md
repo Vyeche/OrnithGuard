@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-22)
 
-- README: Ornith's recommended settings now include `top_k=20`, and the thinking limits say which servers they need.
+- README: all of today's test runs, including one that failed, and what differed between them.
+- README and wiki: Ornith's full recommended settings (`top_k=20` was missing), and `presence_penalty` 0 for Strata, which
+  otherwise adds a repetition penalty meant for a different model.
+- README and wiki: the thinking limits need a server that reads `reasoning_budget_tokens`.
+- Wiki: what the guard said, step by step, in three real runs.
 - Messages people see now say "OrnithGuard" and "the model server". The notes sent to the model haven't changed.
 
 ## 0.2 (2026-12-22)
