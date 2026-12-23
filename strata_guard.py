@@ -51,7 +51,7 @@ READ_TOOLS = {"read", "grep", "find", "ls", "glob", "search", "recall", "lsp", "
 MODIFY_TOOLS = {"edit", "write", "multiedit", "apply_patch", "patch", "create", "notebook_edit", "replace"}
 VERIFY_DEVICE = re.compile(r"(check|capture|screenshot|look|test|run|render|validate|verify)", re.I)
 # a tool that runs code the model hands it (execute_blender_code, run_python, eval_js): what it wrote did run
-RUN_CODE_DEVICE = re.compile(r"(exec(ute)?|run|eval(uate)?)_\w*(code|script|python|js)\b", re.I)
+RUN_CODE_DEVICE = re.compile(r"(exec(ute)?|run|evaluate|eval)_\w*(code|script|python|js)\b", re.I)
 SHELL_TOOL_RE = re.compile(r"(?:^|[;&|\n(]\s*)(mcp__[\w.-]+[^\n;&|]*)")
 READ_DEVICE = re.compile(r"(status|inspect|list|info|read|get|tree|search)", re.I)
 VERIFY_HEAD = re.compile(       # a check is a command that starts with one of these (after cd/env/timeout/nice/xvfb-run)
