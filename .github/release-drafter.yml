@@ -1,0 +1,20 @@
+name-template: "OrnithGuard $RESOLVED_VERSION"
+tag-template: "v$RESOLVED_VERSION"
+categories:
+  - title: "New"
+    labels: [enhancement]
+  - title: "Fixes"
+    labels: [bug]
+  - title: "Docs"
+    labels: [documentation]
+  - title: "Accessibility"
+    labels: [accessibility]
+  - title: "Maintenance"
+    labels: [dependencies, github_actions]
+change-template: "- $TITLE (#$NUMBER, @$AUTHOR)"
+version-resolver:
+  minor:
+    labels: [enhancement]
+  default: patch
+template: |
+  $CHANGES
