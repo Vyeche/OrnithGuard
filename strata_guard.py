@@ -51,7 +51,18 @@ READ_TOOLS = {"read", "grep", "find", "ls", "glob", "search", "recall", "lsp", "
 MODIFY_TOOLS = {"edit", "write", "multiedit", "apply_patch", "patch", "create", "notebook_edit", "replace"}
 VERIFY_DEVICE = re.compile(r"(check|capture|screenshot|look|test|run|render|validate|verify)", re.I)
 # a tool that runs code the model hands it (execute_blender_code, run_python, eval_js): what it wrote did run
-RUN_CODE_DEVICE = re.compile(r"(exec(ute)?|run|evaluate|eval)_\w*(code|script|python|js)\b", re.I)
+RUN_CODE_VERB = re.compile(r"(exec|execute|run|evaluate|eval)_")
+
+
+def runs_code(name):
+    """True for a tool name such as execute_blender_code or run_script: a verb, then what it runs at the end of the word."""
+    for word in re.findall(r"\w+", name.lower()):
+        for what in ("code", "script", "python", "js"):
+            if word.endswith(what) and RUN_CODE_VERB.search(word[:-len(what)]):
+                return True
+    return False
+
+
 SHELL_TOOL_RE = re.compile(r"(?:^|[;&|\n(]\s*)(mcp__[\w.-]+[^\n;&|]*)")
 READ_DEVICE = re.compile(r"(status|inspect|list|info|read|get|tree|search)", re.I)
 VERIFY_HEAD = re.compile(       # a check is a command that starts with one of these (after cd/env/timeout/nice/xvfb-run)
@@ -254,7 +265,7 @@ def edit_targets(args) -> list:
 def inline_code(name: str, shown: str, args) -> str:
     """The code of a call that hands code to a tool to run (not a shell command), or ""."""
     low = shown.lower()
-    if not (low in ("eval", "evaluate", "execute", "run_code", "notebook", "python", "repl") or RUN_CODE_DEVICE.search(low)):
+    if not (low in ("eval", "evaluate", "execute", "run_code", "notebook", "python", "repl") or runs_code(low)):
         return ""
     a = args
     if isinstance(a, str):
@@ -599,7 +610,7 @@ def stage_of(name: str, args) -> tuple[str, str]:
         name = path[5:] or name
     low = name.lower()
     if low.startswith("mcp__") or low.startswith("xd"):
-        if VERIFY_DEVICE.search(low) or RUN_CODE_DEVICE.search(low):
+        if VERIFY_DEVICE.search(low) or runs_code(low):
             return "verify", name
         if READ_DEVICE.search(low):
             return "read", name
@@ -617,7 +628,7 @@ def stage_of(name: str, args) -> tuple[str, str]:
         # a tool server called from the shell (`mcp__x_execute_code @in.json`): classed by the tool's own name, like a direct call.
         # Blender runs do all their work this way; unseen, eight script files drew the firm note and thirty would end the run.
         tools = [t for t in SHELL_TOOL_RE.findall(HEREDOC.sub(" ", cmd)) if not VERSION_PROBE.search(" " + t)]
-        if any(VERIFY_DEVICE.search(t) or RUN_CODE_DEVICE.search(t) for t in tools):
+        if any(VERIFY_DEVICE.search(t) or runs_code(t) for t in tools):
             return "verify", name
         return "other", name
     return "other", name
