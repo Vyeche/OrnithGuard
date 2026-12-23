@@ -1,0 +1,26 @@
+# HOL Guard scans the repository after each change to main, and once a week.
+# Not on pull requests: it needs write permissions that a fork's pull request doesn't get.
+name: hol-guard
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 6 * * 3"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  guard:
+    name: HOL Guard scan
+    if: github.server_url == 'https://github.com'
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+      security-events: write
+    uses: hashgraph-online/hol-guard/.github/workflows/guarded-repository.yml@a72456acf9a16c461fc6d0a67ce34856fbd52f0e # v3.61.0
+    with:
+      profile: strict-security
+      fail_on_severity: critical
+      upload_sarif: true
+      visibility: public
