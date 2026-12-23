@@ -17,7 +17,7 @@ It's one Python file with nothing to install. It was built for [Ornith 1.5 35B-A
 and should work with any model behind an OpenAI-style server, but only Ornith with the omp agent has been tested so
 far.
 
-> Status: early (v0.x). It does catch the problems below, but there aren't enough runs yet to say that Ornith finishes
+> Status: early (v0.x). It does catch the problems below, but our tests so far don't show that Ornith finishes
 > more tasks with it. See [Results](#results).
 
 ![OrnithGuard steps in after three refused edits](docs/ornithguard.png)
@@ -94,7 +94,8 @@ OrnithGuard is one part of it. These also matter:
   `--ctx`.
 - **Explain your agent's edit format.** In our runs with the omp agent, 133 of Ornith's 321 edits (41%) were refused, mostly
   because the edit command was written slightly wrong, not because the code was bad. A few lines in your agent's rules file, with one correct example of each edit command, are
-  worth adding.
+  worth adding. Keep them short: in a small test (10 editing tasks each), a longer version of our tip sheet did no better, with 30% of edits
+  refused against 20%.
 - **Ask for a test.** Say in your prompt how the result should be checked. The guard can only point Ornith at a failed
   check if there is one.
 - **Look at the result yourself.** Ornith's own tests can pass while something on screen is still wrong.
@@ -110,12 +111,45 @@ Three live-control tests have failed now and then on a busy machine. The cause i
 
 ## Results
 
-**These runs don't show that the guard makes Ornith pass more often.** There are few runs per task, and the two sides
-don't have the same number.
+**Our tests don't show that the guard makes Ornith pass more often.** In the fairest comparison so far, 4 of 6 builds
+passed with the guard and 5 of 6 without. Six pairs are too few to show a small difference either way.
 
 Each run builds one small app or game from a written prompt, with a 20-minute limit. Both sides use the same model
 (Ornith 1.5 35B-A3B, Q5_K_M), the same agent (omp) and the same short tip sheet on the agent's own edit commands. The
 model gets no skills, rules or memory from anyone's personal setup.
+
+### Matched pairs, 23 December 2026
+
+Every pair ran the same task on both sides, with Ornith's recommended settings and no extra penalty
+(`presence_penalty` 0). The builds were graded without knowing which side they came from.
+
+| Pair | With the guard | Without the guard |
+|---|---|---|
+| Dungeon crawler, 1 | Failed: the map stays black | Failed: torches and enemies never appear |
+| Dungeon crawler, 2 | Passed | Passed |
+| Dungeon crawler, 3 | Passed | Passed |
+| Seating planner, 1 | Failed: the script stops at the start | Passed |
+| Seating planner, 2 | Passed, borderline | Passed |
+| Seating planner, 3 | Passed | Passed, borderline |
+| **Total** | **4 of 6 passed** | **5 of 6 passed** |
+
+- In no pair did only the guarded build pass.
+- **Better with the guard:** Ornith first tested its own work earlier in 5 of 6 pairs, and its first round of thinking was
+  shorter (about 8,200 tokens, against 14,700 to 24,600).
+- **Worse with the guard:** the agent refused more of its edits, 31 against 21.
+- If both borderline builds had failed, it would be 3 of 6 and 4 of 6.
+- **Left out:** one more dungeon pair, where both builds passed. A test page Ornith wrote for the unguarded build used up
+  the 12 GB memory limit, and our rule, written beforehand, says that voids the run. With that pair it's 5 of 7 and 6 of 7. Another
+  guarded run was stopped because the PC's video memory was full, so its unguarded partner isn't counted either.
+- **Who checked:** Claude, an AI, by the rule "it mostly works": up to two broken features still pass. That line was set
+  after the builds were tested but before the sides were revealed. One label was seen early by accident, on a clear pass
+  without the guard.
+
+Guard version `473af7360464`, 16-bit K/V cache, 128K context, Strata 0.2.37, one PC with a 16 GB graphics card.
+
+### Earlier runs, 22 December 2026
+
+There are few runs per task here, and the two sides don't have the same number.
 
 | Task | Sampling | With the guard | Without the guard |
 |---|---|---|---|
@@ -127,7 +161,7 @@ model gets no skills, rules or memory from anyone's personal setup.
 | Dungeon crawler ⁴ | recommended, plus a penalty ⁵ | 1 of 1 passed, often too dark to win | 1 of 1 passed |
 | Seating planner ² | server default | 1 of 1 passed, with visible flaws | 1 of 1 passed, with visible flaws |
 | Seating planner ⁴ | recommended, plus a penalty ⁵ | 1 of 1 passed in 14 minutes, one visible flaw | 1 of 1 passed, one visible flaw |
-| **Total so far** | | **8 of 11 passed** | **7 of 8 passed** |
+| **Total** | | **8 of 11 passed** | **7 of 8 passed** |
 
 "Server default" means no settings were sent, so the server always picked the most likely word. "Recommended" means the
 settings from [Ornith's model card](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B): temperature 0.6, top_p 0.95,
@@ -142,16 +176,15 @@ fixed. Don't compare these rows directly with the morning ones.
 ⁵ The server, Strata, added a repetition penalty (`presence_penalty` 1.5) meant for a different model. We only noticed
 afterwards.
 
-What to keep in mind:
+### What to keep in mind
 
-- **Most of these verdicts are provisional.** Only the morning's two dungeon games and the later guarded one with the
+- **Most of these verdicts are provisional.** Of all the runs on this page, only the morning's two dungeon games and the later guarded one with the
   penalty have had a final check by a person.
-- **"With the guard" is more than this proxy.** Those runs also had a test-harness rule that blocks further edits after
+- **"With the guard" is more than this proxy.** On both days, those runs also had a test-harness rule that blocks further edits after
   too many without a check. The results can't say which part did what.
 - **Ornith varies a lot from run to run,** even with the same settings. One run per row is a hint, not proof.
-- Five more runs were thrown out. In four, two on each side, a security tool on the test PC hid the agent's tool output.
+- Five more runs from 22 December were thrown out. In four, two on each side, a security tool on the test PC hid the agent's tool output.
   In the fifth, with the guard, one of Ornith's own tests used up so much memory that we had to stop the run.
-- The recommended settings on their own, without the extra penalty, haven't been tested yet. That's next.
 - Most runs used the full 20 minutes. "Passed" means the app was good enough when time ran out, not that it was
   finished.
 
