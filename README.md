@@ -185,6 +185,12 @@ Thanks to everyone who has helped make OrnithGuard, with code, ideas, docs, test
 
 <!-- ALL-CONTRIBUTORS-LIST:END -->
 
+## Follow along
+
+[Blog](https://vyechi.com) · [YouTube](https://www.youtube.com/@vyechi) · [X](https://x.com/ArtistVye) ·
+[Mastodon](https://mastodon.social/@vyechi) · [Instagram](https://www.instagram.com/vyevibes) ·
+[TikTok](https://www.tiktok.com/@vyechie)
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
