@@ -9,16 +9,16 @@
 [![release](https://img.shields.io/github/v/release/Vyeche/OrnithGuard)](https://github.com/Vyeche/OrnithGuard/releases)
 [![Sponsor](https://img.shields.io/github/sponsors/Vyeche?label=Sponsor&logo=GitHub)](https://github.com/sponsors/Vyeche)
 
-**Get more out of Ornith as a local coding agent.** OrnithGuard is a small proxy that sits between your coding agent
-and your model server. It watches for the ways Ornith gets stuck and nudges it back to work. It never gives it the
-answer.
+**An experiment in keeping Ornith on track as a local coding agent.** OrnithGuard is a small proxy that sits between your
+coding agent and your model server. It watches for the ways Ornith gets stuck and nudges it. It never gives it the answer.
 
 It's one Python file with nothing to install. It was built for [Ornith 1.5 35B-A3B](https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B)
 and should work with any model behind an OpenAI-style server, but only Ornith with the omp agent has been tested so
 far.
 
-> Status: early (v0.x). It does catch the problems below, but our tests so far don't show that Ornith finishes
-> more tasks with it. See [Results](#results).
+> **Status: we don't recommend it for better results.** It notices when Ornith is stuck, but in our tests that didn't lead to
+> higher scores. With an 8-bit cache at temperature 0, scores were lower with the guard. What we'd do instead: use
+> [the recommended settings](#getting-the-most-out-of-ornith). See [Results](#results).
 
 ![OrnithGuard steps in after three refused edits](docs/ornithguard.png)
 
@@ -27,7 +27,8 @@ far.
 
 ## Is this for you?
 
-Yes, if you run Ornith on your own PC as a coding agent and have seen it do any of these:
+Probably not, if you want Ornith to finish more work: our tests don't show that it does. It may still interest you if you want
+to see how a coding agent gets stuck, or to build on the idea. This is what it reacts to:
 
 | What Ornith does | What OrnithGuard does |
 |---|---|
@@ -111,10 +112,81 @@ Three live-control tests have failed now and then on a busy machine. The cause i
 
 ## Results
 
-**Our tests don't show that the guard makes Ornith pass more often.** In the fairest comparison so far, 4 of 6 builds
-passed with the guard and 5 of 6 without. Six pairs are too few to show a small difference either way.
+**The guard didn't make Ornith better in any of our paired tests, and in one it made it worse.**
 
-Each run builds one small app or game from a written prompt, with a 20-minute limit. Both sides use the same model
+| Paired test | Setup | Result |
+|---|---|---|
+| [Small jobs, 9 pairs](#16-bit-cache-23-december-2026-no-sign-that-it-helps) | 16-bit cache, recommended settings and temperature 0 | No sign that it helps |
+| [Small jobs, 8 pairs](#8-bit-cache-at-temperature-0-23-december-2026-worse-with-the-guard) | 8-bit cache, temperature 0 | Worse with the guard, by a narrow verdict |
+| [Whole apps, 6 pairs](#matched-pairs-23-december-2026) | 16-bit cache, recommended settings | 4 of 6 passed with it, 5 of 6 without |
+
+### 16-bit cache, 23 December 2026: no sign that it helps
+
+We fixed the rules before the first counted run: 15 minutes per run, the same job with and without the guard, and
+hidden checks to score each result. The test was set to stop halfway if the guard wasn't ahead, and it did.
+
+| Job | Recommended settings: guard / none | Temperature 0: guard / none |
+|---|---|---|
+| Fix a room-booking program (Python) | 6 of 10 / 6 of 10 | 6 of 10 / 7 of 10 |
+| Fix a tower game (Godot) | 3 of 9 / 6 of 9 | 5 of 9 / 3 of 9 |
+| Finish a Minesweeper page (web) | 7 of 10 / 10 of 10 | not counted ¹ |
+| Fix a key-and-door game (Godot) | 7 of 9 / 3 of 9 | 2 of 9 / 9 of 9 |
+| Add a dash move (Godot) | 0 of 9 / 0 of 9 | 0 of 9 / 0 of 9 |
+
+- **The guard did better in 2 pairs, worse in 4 and the same in 3.** On average it scored 9 points lower out of 100. The
+  95% range runs from 37 lower to 17 higher, so this doesn't prove that it hurts, and a small benefit is still possible.
+- **It didn't rescue the wrong settings.** We hoped it would help when Ornith runs at temperature 0 instead of the
+  recommended settings. In 4 pairs, there was no sign of that.
+- **Ornith varies a lot.** Without the guard, Minesweeper scored 2 of 10 in a practice run and 10 of 10 in the test, and only the random seed
+  was set differently. Don't judge any setup by one run.
+
+¹ Without the guard, one of Ornith's own test scripts used up the 12 GB of memory a run may have, so the run was stopped at 0 of 10.
+The guarded run scored 6 of 10. With that pair counted, the average is 2 points lower with the guard, and the test would
+still have stopped.
+
+### 8-bit cache at temperature 0, 23 December 2026: worse with the guard
+
+This is the kind of setup that made us build the guard: Ornith with an 8-bit cache, at temperature 0 instead of the recommended
+settings. We ran 8 pairs with a 128K context, 15 minutes per run and the rules fixed beforehand. All pairs were run before we
+looked at the result.
+
+| Job | Round 1: guard / none | Round 2: guard / none |
+|---|---|---|
+| Fix a room-booking program (Python) | 6 of 10 / 8 of 10 | 0 of 10 / 7 of 10 ² |
+| Fix a tower game (Godot) | 6 of 9 / 8 of 9 ³ | 0 of 9 / 5 of 9 |
+| Finish a Minesweeper page (web) | 7 of 10 / 6 of 10 | 4 of 10 / 10 of 10 |
+| Fix a key-and-door game (Godot) | 8 of 9 / 8 of 9 | 4 of 9 / 8 of 9 |
+
+- **The guard did better in 1 pair, worse in 6 and the same in 1.** On average it scored 33 points lower out of 100, with a
+  95% range from 58 lower to 5 lower.
+- **It's a narrow result.** Without any one of the six pairs the guard lost, the test would read "not shown either way". At
+  temperature 0 the two rounds are also less independent than they look.
+- **We don't know about longer runs.** Nothing here tests the guard on jobs of an hour or more.
+
+² The guard ended this run after 3 minutes, because Ornith had sent the same refused edit four times. Nothing had been changed by then.
+
+³ This pair is a repeat. The first try didn't count, because other programs were running on the PC during the guarded run. It scored 0 of 9
+with the guard and 9 of 9 without. In the repeat, a security tool held back one settings file that the job didn't need.
+
+**Why the notes didn't help, as far as the logs show:**
+
+- After "run a check", Ornith didn't check any sooner than it did without the guard.
+- Made-up names that start with a small letter aren't counted, so "look it up" can come much too late.
+- When edits keep failing, the guard can still ask for a check instead of pointing at the failed edit.
+- It ends a run when the same step fails four times in a row, even early on. A run without the guard still has time to recover.
+- It can't tell when Ornith says something works and its own output shows that it doesn't.
+
+**What to know about these tests:** they're small, and they ran on one PC. The two dash pairs tell us nothing, because Ornith's script didn't load in
+any of those runs. In the 16-bit test, a check of the temperature 0 setting had to be redesigned three times before the test began. The project's
+owner and one AI helper saw scores along the way, but the rules and the stopping point didn't change after that. In the 8-bit test,
+the results of a few runs became known early, and the decision to count the pair with the held-back file was written
+down after the scores were known.
+
+Guard version `9ad183a09781` (the one in this repo), 128K context, Strata 0.2.37, one PC with a 16 GB graphics card.
+
+### Whole apps: how these runs worked
+
+This part covers the two sets of results below. Each run builds one small app or game from a written prompt, with a 20-minute limit. Both sides use the same model
 (Ornith 1.5 35B-A3B, Q5_K_M), the same agent (omp) and the same short tip sheet on the agent's own edit commands. The
 model gets no skills, rules or memory from anyone's personal setup.
 
@@ -176,11 +248,11 @@ fixed. Don't compare these rows directly with the morning ones.
 ⁵ The server, Strata, added a repetition penalty (`presence_penalty` 1.5) meant for a different model. We only noticed
 afterwards.
 
-### What to keep in mind
+### What to keep in mind about the whole-app runs
 
-- **Most of these verdicts are provisional.** Of all the runs on this page, only the morning's two dungeon games and the later guarded one with the
+- **Most of these verdicts are provisional.** Of all the whole-app runs, only the morning's two dungeon games and the later guarded one with the
   penalty have had a final check by a person.
-- **"With the guard" is more than this proxy.** On both days, those runs also had a test-harness rule that blocks further edits after
+- **"With the guard" is more than this proxy.** On both days, the whole-app runs also had a test-harness rule that blocks further edits after
   too many without a check. The results can't say which part did what.
 - **Ornith varies a lot from run to run,** even with the same settings. One run per row is a hint, not proof.
 - Five more runs from 22 December were thrown out. In four, two on each side, a security tool on the test PC hid the agent's tool output.
@@ -189,7 +261,7 @@ afterwards.
   finished.
 
 The wiki shows [what the guard did in real runs](https://github.com/Vyeche/OrnithGuard/wiki/A-run-step-by-step),
-including one that failed. More runs are planned.
+including one that failed.
 
 ## Related work
 
